@@ -66,10 +66,10 @@ class Receiver:
 
         return ack.to_bytes(detector)
     
-def save_file(self, file_name):
+    def save_file(self, file_name):
 
-    if not self.finished:
-        raise RuntimeError("Transmisja nie została zakończona")
+        if not self.finished:
+            raise RuntimeError("Transmisja nie została zakończona")
 
-    with open(file_name, "wb") as file:
-        file.write(self.received_data)
+        with open(file_name, "wb") as file:
+            file.write(self.received_data)
