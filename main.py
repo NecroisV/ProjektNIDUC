@@ -1,51 +1,78 @@
-import math
-import random
+from pathlib import Path
 from chanel import Channel
 from receiever import Receiver
 from transmiter import Transmitter
-
-import matplotlib.pyplot as plt
-
-
-invalid_frames = 0
-all_frames = 0
-file_name = "test.txt"
-chunk_size = 32
-max_data_length = int(math.log(chunk_size, 2))
-
-transmitter_address = 0b11
-receiver_address = 0b10
-
-all_p = []
-all_mean = []
-p = 0.001
-
-while p<=1:
-  chanel = Channel(p)
-
-  CRC_length = 4
-  CRC_divider = random.randint(2 ** (CRC_length - 1), (2**CRC_length) - 1)
+from arq.stop_and_wait import StopAndWait
+from errror_detection.crc import CRC, CRC32
 
 
-  transmitter = Transmitter(transmitter_address, chunk_size, CRC_divider, max_data_length)
-  receiver = Receiver(CRC_divider)
-  stat_list = []
-  for i in range(10):
-    invalid_frames = 0
-    all_frames = 0
-    for frame in transmitter.start_transmitting(file_name, receiver_address):
-      sent_frame = chanel.send_data(frame)
+BASE = Path(__file__).resolve().parent
 
-      is_valid = receiver.verify_crc(sent_frame)
-      if not is_valid:
-        invalid_frames += 1
-      all_frames += 1
-    stat_list.append(invalid_frames/all_frames)
-  print(f"{sum(stat_list)/len(stat_list)*100}% błędów przy CRC: {CRC_length} | P = {p}")
-  all_p.append([p])
-  all_mean.append(sum(stat_list)/len(stat_list)*100)
-  p += 0.001
+FILE_NAME = BASE / "test.txt"
+CHUNK_SIZE = 32
+ERROR_CHANCE = 0
 
 
-plt.plot(all_p, all_mean)
-plt.show()
+def run_test(detector, name, output_name):
+
+    print("\n-------------", name, "-------------")
+
+    transmitter = Transmitter(
+        address=1,
+        chunk_size=CHUNK_SIZE
+    )
+
+    receiver = Receiver(
+        address=2,
+        sender_address=1
+    )
+
+    channel = Channel(
+        error_chance=ERROR_CHANCE
+    )
+
+    stop_and_wait = StopAndWait(
+        transmitter=transmitter,
+        receiver=receiver,
+        channel=channel,
+        detector=detector,
+        max_attempts=100,
+        verbose=False
+    )
+
+    result = stop_and_wait.send_file(FILE_NAME)
+
+    print("Sukces transmisji:", result)
+    print("Liczba prób:", stop_and_wait.attempts)
+    print("Retransmisje:", stop_and_wait.retransmissions)
+
+    if not result:
+        print("Transmisja nie powiodła się")
+        return
+
+    receiver.save_file(output_name)
+
+    original = FILE_NAME.read_bytes()
+    received = output_name.read_bytes()
+
+    print("Wysłane bajty:", len(original))
+    print("Odebrane bajty:", len(received))
+    print("Pliki identyczne:", original == received)
+
+
+if __name__ == "__main__":
+
+    crc4 = CRC(4, 0b10011)
+    crc32 = CRC32()
+
+    run_test(
+        crc4,
+        "CRC-4",
+        BASE / "received_crc4.txt"
+    )
+
+    run_test(
+        crc32,
+        "CRC-32",
+        BASE / "received_crc32.txt"
+    )
