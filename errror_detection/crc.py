@@ -21,25 +21,36 @@ class CRC:
         # Zamiana CRC na bajty
         crc_size = (self.width + 7) // 8
         return remainder.to_bytes(crc_size, "big")
+    
     def verify(self, data: bytes, received_crc: bytes) -> bool:
         calculated_crc = self.calculate(data)
         return calculated_crc == received_crc
 
+class CRC32:
+    def __init__(self):
+        self.width = 32
+        self.polynomial = 0xEDB88320
 
-if __name__ == "__main__":
-    crc4 = CRC(4, 0b10011)
+    def calculate(self, data: bytes) -> bytes:
+        crc = 0xFFFFFFFF
 
-    data = b"ABCD"
+        for byte in data:
+            crc ^= byte
 
-    result = crc4.calculate(data)
-    print("data:", data.hex(" "))
-    print("HEX:", result.hex(" "))
-    print("BIN:", f"{result[0]:08b}")
+            for bit in range(8):
+                if crc & 1:
+                    crc = (crc >> 1) ^ self.polynomial
+                else:
+                    crc >>= 1
 
-    checksum = crc4.calculate(data)
+        crc ^= 0xFFFFFFFF
 
-    print(crc4.verify(data, checksum))     # True
-    print(crc4.verify(b"ABXD", checksum))  # False
-    
+        return crc.to_bytes(4, "big")
+
+    def verify(self, data: bytes, received_crc: bytes) -> bool:
+        return self.calculate(data) == received_crc
+
+
+
 
     
