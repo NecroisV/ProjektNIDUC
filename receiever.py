@@ -13,6 +13,9 @@ class Receiver:
         self.last_seq = None
         self.received_data = bytearray()
 
+        self.finished = False
+        self.last_type = None
+
     def receive(self, raw: bytes, detector):
         try:
             frame = Frame.from_bytes(raw, detector)
@@ -28,17 +31,26 @@ class Receiver:
         if frame.seq not in (0, 1):
             return None
 
-        if frame.frame_type != FrameType.DATA:
+        if frame.frame_type not in (FrameType.DATA, FrameType.FIN):
             return None
 
         if frame.seq == self.expected_seq:
 
-            self.received_data.extend(frame.data)
+            if self.finished:
+                return None
+
+            if frame.frame_type == FrameType.DATA:
+                self.received_data.extend(frame.data)
+
+            else:
+                self.finished = True
 
             self.last_seq = frame.seq
+            self.last_type = frame.frame_type
+
             self.expected_seq = (self.expected_seq + 1) % 2
 
-        elif frame.seq == self.last_seq:
+        elif frame.seq == self.last_seq and frame.frame_type == self.last_type:
             print("Duplikat - pomijam dane")
 
         else:
@@ -53,3 +65,11 @@ class Receiver:
         )
 
         return ack.to_bytes(detector)
+    
+def save_file(self, file_name):
+
+    if not self.finished:
+        raise RuntimeError("Transmisja nie została zakończona")
+
+    with open(file_name, "wb") as file:
+        file.write(self.received_data)
