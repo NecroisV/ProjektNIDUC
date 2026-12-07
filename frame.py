@@ -7,6 +7,9 @@ class FrameType(IntEnum):
 
 class Frame:
     def __init__(self, src,dst,frame_type,seq,data,crc=0):
+        if len(data) > 256:
+            raise ValueError("DATA może mieć maksymalnie 256 bajtów")
+    
         self.src = src  #Określa, kto wysyła ramkę
         self.dst = dst  #Określa, kto odbiera ramkę
         self.frame_type = frame_type  #Rozróżnia DATA, ACK, FIN
