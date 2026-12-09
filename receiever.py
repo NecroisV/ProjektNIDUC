@@ -34,6 +34,9 @@ class Receiver:
         if frame.frame_type not in (FrameType.DATA, FrameType.FIN):
             return None
 
+        if frame.frame_type == FrameType.FIN and frame.data:
+            return None
+
         if frame.seq == self.expected_seq:
 
             if self.finished:
