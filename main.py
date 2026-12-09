@@ -25,8 +25,8 @@ def generate_random_crc(width: int) -> CRC:
 
 # ==================== KONFIGURACJA SYMULACJI ====================
 FILE_NAME = BASE / "test.txt"
-OUTPUT_DIR = BASE / "received_by_combo"
-CSV_OUTPUT_FILE = BASE / "wyniki_symulacji.csv"
+OUTPUT_DIR = BASE / f"received_data: {time.asctime()}"
+CSV_OUTPUT_FILE = BASE / f"wyniki_symulacji: {time.asctime()}.csv"
 
 # Wybór kanału: "GILBERT_ELLIOTT" lub "BSC"
 CHANNEL_MODEL = "GILBERT_ELLIOTT"
