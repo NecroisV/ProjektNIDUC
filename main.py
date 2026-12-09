@@ -1,5 +1,5 @@
 from pathlib import Path
-from chanel import Channel
+from channels.bsc import Bsc
 from receiever import Receiver
 from transmiter import Transmitter
 from arq.stop_and_wait import StopAndWait
@@ -10,7 +10,7 @@ BASE = Path(__file__).resolve().parent
 
 FILE_NAME = BASE / "test.txt"
 CHUNK_SIZE = 32
-ERROR_CHANCE = 0
+ERROR_CHANCE = 0.001
 
 
 def run_test(detector, name, output_name):
@@ -65,14 +65,5 @@ if __name__ == "__main__":
     crc4 = CRC(4, 0b10011)
     crc32 = CRC32()
 
-    run_test(
-        crc4,
-        "CRC-4",
-        BASE / "received_crc4.txt"
-    )
-
-    run_test(
-        crc32,
-        "CRC-32",
-        BASE / "received_crc32.txt"
-    )
+    run_test(crc4, "CRC-4", BASE / "received_crc4.txt")
+    run_test(crc32, "CRC-32", BASE / "received_crc32.txt")

@@ -4,8 +4,11 @@ import random
 #ZABEPOECZENIE PRZED BŁĘDAMI
 #DRUGI MODEL GILBER-ELLIOTT
 
-class Channel:
+class Bsc:
   def __init__(self, error_chance):
+    if not 0 <= error_chance <= 1:
+        raise ValueError("Prawdopodobieństwo musi wynosić od 0 do 1")
+
     self.error_chance = error_chance
 
   def send_data(self, raw: bytes) -> bytes:
