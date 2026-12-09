@@ -28,7 +28,6 @@ def run_test(
     detector,
     channel,
     name,
-    output_name,
     protocol_class=StopAndWait,
     receiver_class=Receiver
 ):
@@ -81,10 +80,8 @@ def run_test(
         print("Transmisja nie powiodła się")
         return
 
-    receiver.save_file(output_name)
-
     original = FILE_NAME.read_bytes()
-    received = output_name.read_bytes()
+    received = bytes(receiver.received_data)
 
     print("Wysłane bajty:", len(original))
     print("Odebrane bajty:", len(received))
@@ -112,7 +109,6 @@ if __name__ == "__main__":
                 detector,
                 Bsc(error_chance=ERROR_CHANCE),
                 f"{protocol_name} + BSC + {crc_name}",
-                BASE / f"received_{protocol_class.__name__}_bsc_{crc_name}.txt",
                 protocol_class,
                 receiver_class
             )
@@ -126,7 +122,6 @@ if __name__ == "__main__":
                     r=0.1
                 ),
                 f"{protocol_name} + Gilbert-Elliott + {crc_name}",
-                BASE / f"received_{protocol_class.__name__}_ge_{crc_name}.txt",
                 protocol_class,
                 receiver_class
             )
