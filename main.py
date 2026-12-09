@@ -1,21 +1,37 @@
+
 from pathlib import Path
+
 from channels.bsc import Bsc
 from channels.gilbert_elliott import GilbertElliott
+
 from receiever import Receiver
 from transmiter import Transmitter
-from arq.stop_and_wait import StopAndWait
-from errror_detection.crc import CRC, CRC32
 
+from arq.stop_and_wait import StopAndWait
+from arq.go_back_n import GoBackN, GoBackNReceiver
+from arq.selective_repeat import SelectiveRepeat, SelectiveRepeatReceiver
+
+from errror_detection.crc import CRC, CRC32
 
 
 BASE = Path(__file__).resolve().parent
 
 FILE_NAME = BASE / "test.txt"
+
 CHUNK_SIZE = 32
 ERROR_CHANCE = 0.001
+WINDOW_SIZE = 4
+MAX_ATTEMPTS = 100
 
 
-def run_test(detector, channel, name, output_name):
+def run_test(
+    detector,
+    channel,
+    name,
+    output_name,
+    protocol_class=StopAndWait,
+    receiver_class=Receiver
+):
 
     print("\n-------------", name, "-------------")
 
@@ -24,26 +40,42 @@ def run_test(detector, channel, name, output_name):
         chunk_size=CHUNK_SIZE
     )
 
-    receiver = Receiver(
+    receiver = receiver_class(
         address=2,
         sender_address=1
     )
 
+    if protocol_class == StopAndWait:
 
-    stop_and_wait = StopAndWait(
-        transmitter=transmitter,
-        receiver=receiver,
-        channel=channel,
-        detector=detector,
-        max_attempts=100,
-        verbose=False
-    )
+        protocol = protocol_class(
+            transmitter=transmitter,
+            receiver=receiver,
+            channel=channel,
+            detector=detector,
+            max_attempts=MAX_ATTEMPTS,
+            verbose=False
+        )
 
-    result = stop_and_wait.send_file(FILE_NAME)
+    else:
+
+        if isinstance(receiver, SelectiveRepeatReceiver):
+            receiver.window_size = WINDOW_SIZE
+
+        protocol = protocol_class(
+            transmitter=transmitter,
+            receiver=receiver,
+            channel=channel,
+            detector=detector,
+            window_size=WINDOW_SIZE,
+            max_attempts=MAX_ATTEMPTS,
+            verbose=False
+        )
+
+    result = protocol.send_file(FILE_NAME)
 
     print("Sukces transmisji:", result)
-    print("Liczba prób:", stop_and_wait.attempts)
-    print("Retransmisje:", stop_and_wait.retransmissions)
+    print("Liczba prób:", protocol.attempts)
+    print("Retransmisje:", protocol.retransmissions)
 
     if not result:
         print("Transmisja nie powiodła się")
@@ -61,33 +93,40 @@ def run_test(detector, channel, name, output_name):
 
 if __name__ == "__main__":
 
-    crc4 = CRC(4, 0b10011)
-    crc32 = CRC32()
+    protocols = [
+        ("Stop-and-Wait", StopAndWait, Receiver),
+        ("Go-Back-N", GoBackN, GoBackNReceiver),
+        ("Selective Repeat", SelectiveRepeat, SelectiveRepeatReceiver)
+    ]
 
-    run_test(
-        crc4,
-        Bsc(error_chance=ERROR_CHANCE),
-        "BSC + CRC-4",
-        BASE / "received_bsc_crc4.txt"
-    )
+    detectors = [
+        ("CRC-4", CRC(4, 0b10011)),
+        ("CRC-32", CRC32())
+    ]
 
-    run_test(
-        crc32,
-        Bsc(error_chance=ERROR_CHANCE),
-        "BSC + CRC-32",
-        BASE / "received_bsc_crc32.txt"
-    )
+    for protocol_name, protocol_class, receiver_class in protocols:
 
-    run_test(
-        crc4,
-        GilbertElliott(0.0001, 0.1, 0.001, 0.1),
-        "Gilbert-Elliott + CRC-4",
-        BASE / "received_ge_crc4.txt"
-    )
+        for crc_name, detector in detectors:
 
-    run_test(
-        crc32,
-        GilbertElliott(0.0001, 0.1, 0.001, 0.1),
-        "Gilbert-Elliott + CRC-32",
-        BASE / "received_ge_crc32.txt"
-    )
+            run_test(
+                detector,
+                Bsc(error_chance=ERROR_CHANCE),
+                f"{protocol_name} + BSC + {crc_name}",
+                BASE / f"received_{protocol_class.__name__}_bsc_{crc_name}.txt",
+                protocol_class,
+                receiver_class
+            )
+
+            run_test(
+                detector,
+                GilbertElliott(
+                    error_good=0.0001,
+                    error_bad=0.1,
+                    p=0.001,
+                    r=0.1
+                ),
+                f"{protocol_name} + Gilbert-Elliott + {crc_name}",
+                BASE / f"received_{protocol_class.__name__}_ge_{crc_name}.txt",
+                protocol_class,
+                receiver_class
+            )
