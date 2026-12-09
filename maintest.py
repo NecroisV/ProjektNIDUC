@@ -1,59 +1,23 @@
-from chanel import Channel
-from receiever import Receiver
-from arq.stop_and_wait import StopAndWait
-from errror_detection.crc import CRC
-from frame import Frame, FrameType
+from channels.gilbert_elliott import GilbertElliott
 
-
-# Funkcja pomocnicza: pokazuje bajty jako zera i jedynki
-def show_bits(raw):
-    return " ".join(f"{byte:08b}" for byte in raw)
-
-
-crc4 = CRC(4, 0b10011)
-channel = Channel(error_chance=0.001)
-receiver = Receiver(divider=0b10011)
-
-stop_and_wait = StopAndWait(
-    transmitter=None,
-    receiver=receiver,
-    channel=channel,
-    detector=crc4
+channel = GilbertElliott(
+    error_good=0.0001,
+    error_bad=0.1,
+    p=0.7,
+    r=0.7
 )
 
+data = b"ABCDEFGHIJK"
 
-# Podgląd ramki przed wysłaniem
-def show_frame(data):
-    frame = Frame(
-        src=1,
-        dst=2,
-        frame_type=FrameType.DATA,
-        seq=stop_and_wait.seq,
-        data=data
-    )
+received = channel.send_data(data)
 
-    raw = frame.to_bytes(crc4)
-    print("dane:", data)
-    print("ramka szesntastkowa:", raw.hex(" "))
-    print("ramka binarna:", show_bits(raw))
-    print("długość danych:", frame.length)
+print("Przed:", data)
+print("Po:", received)
 
-print("\n------------- PIERWSZA RAMKA -------------")
+print("Bity przed:")
+print(" ".join(f"{byte:08b}" for byte in data))
 
-show_frame(b"ABCD")
-result = stop_and_wait.send(b"ABCD")
-print("sukces:", result)
+print("Bity po:")
+print(" ".join(f"{byte:08b}" for byte in received))
 
-print("\n------------- DRUGA RAMKA -------------")
-
-show_frame(b"EFGH")
-result = stop_and_wait.send(b"EFGH")
-print("sukces:", result)
-
-
-print("\n------------- TRZECIA RAMKA -------------")
-
-show_frame(b"IJKL")
-result = stop_and_wait.send(b"IJKL")
-print("sukces:", result)
-
+print("Aktualny stan kanału:", channel.state)
