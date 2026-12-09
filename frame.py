@@ -15,7 +15,7 @@ class Frame:
         self.frame_type = frame_type  #Rozróżnia DATA, ACK, FIN
         self.seq = seq  #Numer ramki potrzebny do ACK i retransmisji
         self.data = data  #Przechowuje fragment pliku w bajtach
-        self.crc = crc  #Przechowuje sumę kontrolną
+        #self.crc = crc  #Przechowuje sumę kontrolną
 
     @property
     def length(self):
