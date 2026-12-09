@@ -27,7 +27,7 @@ def run_test(detector, name, output_name):
         sender_address=1
     )
 
-    channel = Channel(
+    channel = Bsc(
         error_chance=ERROR_CHANCE
     )
 
