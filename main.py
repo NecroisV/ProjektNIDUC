@@ -1,5 +1,6 @@
 import csv
 import itertools
+import time
 from pathlib import Path
 import random
 import matplotlib.pyplot as plt
@@ -25,8 +26,8 @@ def generate_random_crc(width: int) -> CRC:
 
 # ==================== KONFIGURACJA SYMULACJI ====================
 FILE_NAME = BASE / "test.txt"
-OUTPUT_DIR = BASE / "received_by_combo"
-CSV_OUTPUT_FILE = BASE / "wyniki_symulacji.csv"
+OUTPUT_DIR = BASE / f"received_data: {time.asctime()}"
+CSV_OUTPUT_FILE = BASE / f"wyniki_symulacji: {time.asctime()}.csv"
 
 # Wybór kanału: "GILBERT_ELLIOTT" lub "BSC"
 CHANNEL_MODEL = "GILBERT_ELLIOTT"
@@ -73,10 +74,10 @@ def build_channel(p_good: float, p_bad: float, p_gb: float):
     raise ValueError(f"Nieznany model kanału: {CHANNEL_MODEL}")
 
 
-def format_combo_filename(combo_idx: int, p_g: float, p_b: float, p_g2b: float) -> Path:
+def format_combo_filename(combo_idx: int, p_g: float, p_b: float, p_g2b: float, run: int) -> Path:
     """Tworzy nazwę pliku dla danej kombinacji prawdopodobieństw (nowy numer + parametry)."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    return OUTPUT_DIR / f"combo_{combo_idx:03d}_pg={p_g}_pb={p_b}_pgb={p_g2b}_pbg={p_bg}.txt"
+    return OUTPUT_DIR / f"combo_{combo_idx:03d}_pg={p_g}_pb={p_b}_pgb={p_g2b}_pbg={p_bg}_run={run}.txt"
 
 
 def run_simulation(runs: int = 20, show_plots: bool = True):
@@ -97,9 +98,6 @@ def run_simulation(runs: int = 20, show_plots: bool = True):
     mean_nck_list = []
 
     for combo_idx, (p_g, p_b, p_g2b) in enumerate(param_table, start=1):
-        combo_file = format_combo_filename(combo_idx, p_g, p_b, p_g2b)
-        if combo_file.exists():
-            combo_file.unlink()
 
         retx_runs = []
         failed_runs = []
@@ -108,7 +106,10 @@ def run_simulation(runs: int = 20, show_plots: bool = True):
         nck_runs = []
         all_ok_runs = 0
 
-        for _ in range(runs):
+        for run in range(runs):
+            combo_file = format_combo_filename(combo_idx, p_g, p_b, p_g2b, run)
+            if combo_file.exists():
+                combo_file.unlink()
             receiver = Receiver(
                 detector=detector,
                 address=RECEIVER_IP,
@@ -181,7 +182,7 @@ def run_simulation(runs: int = 20, show_plots: bool = True):
             f"#{combo_idx:03d} | pg={p_g} | pb={p_b} | p_gb={p_g2b} | "
             f"ok={all_ok_runs}/{runs} | śr. retx={mean_retx:.3f} | "
             f"nieudane={mean_failed:.3f} | złe RX={mean_bad_rx:.3f} | "
-            f"duplikaty={mean_dup_rx:.1f} | NCK={mean_nck:.1f} | plik={combo_file.name}"
+            f"duplikaty={mean_dup_rx:.1f} | NCK={mean_nck:.1f}"
         )
 
     with open(CSV_OUTPUT_FILE, mode="w", newline="", encoding="utf-8") as csv_file:
