@@ -6,7 +6,7 @@ class FrameType(IntEnum):
     FIN = 3 #zakończenie transmisji
 
 class Frame:
-    def __init__(self, src,dst,frame_type,seq,data,crc=0):
+    def __init__(self, src,dst,frame_type,seq,data):
         if len(data) > 256:
             raise ValueError("DATA może mieć maksymalnie 256 bajtów")
     
