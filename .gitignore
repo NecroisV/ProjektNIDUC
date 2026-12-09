@@ -7,5 +7,4 @@ __pycache__/
 venv/
 
 # Generated transmission results
-received_crc4.txt
-received_crc32.txt
+received_*.txt

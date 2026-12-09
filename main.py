@@ -1,9 +1,11 @@
 from pathlib import Path
 from channels.bsc import Bsc
+from channels.gilbert_elliott import GilbertElliott
 from receiever import Receiver
 from transmiter import Transmitter
 from arq.stop_and_wait import StopAndWait
 from errror_detection.crc import CRC, CRC32
+
 
 
 BASE = Path(__file__).resolve().parent
@@ -13,7 +15,7 @@ CHUNK_SIZE = 32
 ERROR_CHANCE = 0.001
 
 
-def run_test(detector, name, output_name):
+def run_test(detector, channel, name, output_name):
 
     print("\n-------------", name, "-------------")
 
@@ -27,9 +29,6 @@ def run_test(detector, name, output_name):
         sender_address=1
     )
 
-    channel = Bsc(
-        error_chance=ERROR_CHANCE
-    )
 
     stop_and_wait = StopAndWait(
         transmitter=transmitter,
@@ -65,5 +64,30 @@ if __name__ == "__main__":
     crc4 = CRC(4, 0b10011)
     crc32 = CRC32()
 
-    run_test(crc4, "CRC-4", BASE / "received_crc4.txt")
-    run_test(crc32, "CRC-32", BASE / "received_crc32.txt")
+    run_test(
+        crc4,
+        Bsc(error_chance=ERROR_CHANCE),
+        "BSC + CRC-4",
+        BASE / "received_bsc_crc4.txt"
+    )
+
+    run_test(
+        crc32,
+        Bsc(error_chance=ERROR_CHANCE),
+        "BSC + CRC-32",
+        BASE / "received_bsc_crc32.txt"
+    )
+
+    run_test(
+        crc4,
+        GilbertElliott(0.0001, 0.1, 0.001, 0.1),
+        "Gilbert-Elliott + CRC-4",
+        BASE / "received_ge_crc4.txt"
+    )
+
+    run_test(
+        crc32,
+        GilbertElliott(0.0001, 0.1, 0.001, 0.1),
+        "Gilbert-Elliott + CRC-32",
+        BASE / "received_ge_crc32.txt"
+    )
