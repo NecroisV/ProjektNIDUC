@@ -1,6 +1,6 @@
 from enum import Enum
 from pathlib import Path
-from frame import Frame, FrameType
+from frame import Frame, FrameType, format_ipv4_str
 
 
 class ARQMode(str, Enum):
@@ -13,8 +13,8 @@ class Receiver:
     def __init__(
         self,
         detector=None,
-        address: int = 2,
-        sender_address: int = 1,
+        ip: str = "192.168.1.2",
+        sender_ip: str = "192.168.1.1",
         mode: str | ARQMode = ARQMode.STOP_AND_WAIT,
         window_size: int = 4,
         seq_modulo: int = 2,
@@ -28,8 +28,8 @@ class Receiver:
             raise ValueError("seq_modulo musi być z przedziału [2, 65536]")
 
         self.detector = detector
-        self.address = address
-        self.sender_address = sender_address
+        self.ip = format_ipv4_str(ip)
+        self.sender_ip = format_ipv4_str(sender_ip)
         self.window_size = 1 if self.mode == ARQMode.STOP_AND_WAIT else window_size
         self.seq_modulo = 2 if self.mode == ARQMode.STOP_AND_WAIT else seq_modulo
         self.send_nck = send_nck
@@ -107,8 +107,8 @@ class Receiver:
     def _make_ack(self, seq: int, detector) -> bytes:
         self.ack_sent += 1
         ack = Frame(
-            src=self.address,
-            dst=self.sender_address,
+            src_ip=self.ip,
+            dst_ip=self.sender_ip,
             frame_type=FrameType.ACK,
             seq=seq,
             data=b"",
@@ -120,8 +120,8 @@ class Receiver:
             return None
         self.nck_sent += 1
         nck = Frame(
-            src=self.address,
-            dst=self.sender_address,
+            src_ip=self.ip,
+            dst_ip=self.sender_ip,
             frame_type=FrameType.NCK,
             seq=seq,
             data=b"",
@@ -141,7 +141,7 @@ class Receiver:
             self.bad_frames += 1
             return None
 
-        if frame.src != self.sender_address or frame.dst != self.address:
+        if frame.src_ip != self.sender_ip or frame.dst_ip != self.ip:
             self.wrong_address_frames += 1
             return None
 

@@ -1,13 +1,14 @@
 from contextlib import closing
 from itertools import islice
-from frame import Frame, FrameType
+from frame import Frame, FrameType, format_ipv4_str
 from receiver import ARQMode
 
 
 class Transmitter:
     def __init__(
         self,
-        address: int = 1,
+        ip: str = "192.168.1.1",
+        dst_ip: str = "192.168.1.2",
         chunk_size: int = 32,
         mode: str | ARQMode = ARQMode.STOP_AND_WAIT,
         channel=None,
@@ -26,7 +27,8 @@ class Transmitter:
             raise ValueError("seq_modulo musi być z przedziału [2, 65536]")
 
         self.mode = ARQMode(mode)
-        self.address = address
+        self.ip = format_ipv4_str(ip)
+        self.dst_ip = format_ipv4_str(dst_ip)
         self.chunk_size = chunk_size
         self.channel = channel
         self.receiver = receiver
@@ -78,8 +80,8 @@ class Transmitter:
 
         if (
             resp.data != b""
-            or resp.src != active_receiver.address
-            or resp.dst != self.address
+            or resp.src_ip != active_receiver.ip
+            or resp.dst_ip != self.ip
         ):
             self.wrong_address_responses += 1
             return None
@@ -108,9 +110,11 @@ class Transmitter:
         if active_channel is None or active_receiver is None or active_detector is None:
             raise ValueError("Transmitter wymaga ustawionych channel, receiver oraz detector")
 
+        target_ip = active_receiver.ip if hasattr(active_receiver, "ip") else self.dst_ip
+
         raw = Frame(
-            src=self.address,
-            dst=active_receiver.address,
+            src_ip=self.ip,
+            dst_ip=target_ip,
             frame_type=frame_type,
             seq=self.seq,
             data=data,
@@ -166,10 +170,12 @@ class Transmitter:
         if len(parts) == 65536:
             raise ValueError("Za dużo ramek dla 16-bitowego SEQ")
 
+        target_ip = active_receiver.ip if hasattr(active_receiver, "ip") else self.dst_ip
+
         frames = [
             Frame(
-                self.address,
-                active_receiver.address,
+                self.ip,
+                target_ip,
                 FrameType.DATA,
                 seq,
                 data,
@@ -178,8 +184,8 @@ class Transmitter:
         ]
         frames.append(
             Frame(
-                self.address,
-                active_receiver.address,
+                self.ip,
+                target_ip,
                 FrameType.FIN,
                 len(parts),
                 b"",

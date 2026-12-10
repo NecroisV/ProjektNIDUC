@@ -18,6 +18,10 @@ FILE_NAME = BASE / "test.txt"
 OUTPUT_DIR = BASE / f"received_data: {time.asctime()}"
 CSV_OUTPUT_FILE = BASE / f"wyniki_symulacji: {time.asctime()}.csv"
 
+# Adresy IPv4 przypisywane nadajnikowi i odbiornikowi
+TRANSMITTER_IP = "192.168.1.1"
+RECEIVER_IP = "192.168.1.2"
+
 # Wszystkie tryby ARQ porównywane w symulacji
 ARQ_MODES = ["stop_and_wait", "go_back_n", "selective_repeat"]
 WINDOW_SIZE = 4
@@ -27,11 +31,9 @@ MAX_ATTEMPTS = 11
 CHANNEL_MODEL = "GILBERT_ELLIOTT"
 
 CRC_WIDTH = 8
-USE_RANDOM_CRC = True  # False -> dla width=32 użyje CRC32
+USE_RANDOM_CRC = False  # False -> dla width=32 użyje CRC32
 
 CHUNK_SIZE = 32
-TRANSMITTER_ADDR = 1
-RECEIVER_ADDR = 2
 
 p_good_list = [0.0001, 0.0005]
 p_bad_list = [0.01, 0.05]
@@ -83,7 +85,8 @@ def run_simulation(runs: int = 20, show_plots: bool = True):
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     detector = build_detector()
     print(
-        f"Start | Tryby: {', '.join(ARQ_MODES)} | Kanał: {CHANNEL_MODEL} | "
+        f"Start | TX IP={TRANSMITTER_IP} -> RX IP={RECEIVER_IP} | "
+        f"Tryby: {', '.join(ARQ_MODES)} | Kanał: {CHANNEL_MODEL} | "
         f"CRC-{detector.width} ({hex(detector.polynomial)}) | okno={WINDOW_SIZE}"
     )
 
@@ -124,15 +127,16 @@ def run_simulation(runs: int = 20, show_plots: bool = True):
 
                 receiver = Receiver(
                     detector=detector,
-                    address=RECEIVER_ADDR,
-                    sender_address=TRANSMITTER_ADDR,
+                    ip=RECEIVER_IP,
+                    sender_ip=TRANSMITTER_IP,
                     mode=mode,
                     window_size=WINDOW_SIZE,
                     output_file=run_file,
                 )
                 channel = build_channel(p_g, p_b, p_g2b)
                 transmitter = Transmitter(
-                    address=TRANSMITTER_ADDR,
+                    ip=TRANSMITTER_IP,
+                    dst_ip=RECEIVER_IP,
                     chunk_size=CHUNK_SIZE,
                     mode=mode,
                     channel=channel,
@@ -169,6 +173,8 @@ def run_simulation(runs: int = 20, show_plots: bool = True):
             csv_rows.append({
                 "combo_id": combo_idx,
                 "mode": mode,
+                "transmitter_ip": TRANSMITTER_IP,
+                "receiver_ip": RECEIVER_IP,
                 "runs": runs,
                 "window_size": WINDOW_SIZE,
                 "output_dir": str(OUTPUT_DIR / mode / f"combo_{combo_idx:03d}"),
@@ -213,7 +219,7 @@ def run_simulation(runs: int = 20, show_plots: bool = True):
 
         axes[0].set_title(
             f"Porównanie trybów ARQ ({', '.join(ARQ_MODES)}) | "
-            f"{CHANNEL_MODEL} | CRC-{detector.width}"
+            f"{CHANNEL_MODEL} | CRC-{detector.width} | {TRANSMITTER_IP} -> {RECEIVER_IP}"
         )
 
         for ax, (key, ylabel, marker) in zip(axes, metrics):
