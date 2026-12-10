@@ -38,7 +38,6 @@ class GilbertElliottChannel:
         self.initial_state = initial_state
         self.package_lose_chance = package_lose_chance
 
-        # Statystyki kanału
         self.frames_sent = 0
         self.frames_lost = 0
         self.bits_flipped = 0
