@@ -1,28 +1,43 @@
 import random
-#CZEGO BRAKUJE
-#STATYSTYK
-#ZABEPOECZENIE PRZED BŁĘDAMI
-#DRUGI MODEL GILBER-ELLIOTT
+
 
 class Bsc:
-  def __init__(self, error_chance):
-    if not 0 <= error_chance <= 1:
-        raise ValueError("Prawdopodobieństwo musi wynosić od 0 do 1")
+    """Binary Symmetric Channel (BSC) — niezależne odwracanie bitów z prawdopodobieństwem p."""
 
-    self.error_chance = error_chance
+    def __init__(self, error_chance: float, package_lose_chance: float = 0.0):
+        if not 0.0 <= error_chance <= 1.0:
+            raise ValueError("Prawdopodobieństwo błędu musi wynosić od 0 do 1")
+        if not 0.0 <= package_lose_chance <= 1.0:
+            raise ValueError("Prawdopodobieństwo utraty ramki musi wynosić od 0 do 1")
 
-  def send_data(self, raw: bytes) -> bytes:
-    corrupted = bytearray(raw)
-    #Bity przed transmisją
-    #print("\nPRZED BSC:")
-    #print(" ".join(f"{byte:08b}" for byte in raw))
-    
-    for i in range(len(corrupted)):
+        self.error_chance = error_chance
+        self.package_lose_chance = package_lose_chance
+
+        # Statystyki kanału
+        self.frames_sent = 0
+        self.frames_lost = 0
+        self.bits_flipped = 0
+
+    def reset_stats(self):
+        self.frames_sent = 0
+        self.frames_lost = 0
+        self.bits_flipped = 0
+
+    def send_data(self, raw: bytes | None) -> bytes | None:
+        if raw is None:
+            return None
+
+        self.frames_sent += 1
+
+        if random.random() < self.package_lose_chance:
+            self.frames_lost += 1
+            return None
+
+        corrupted = bytearray(raw)
+        for i in range(len(corrupted)):
             for bit in range(8):
                 if random.random() < self.error_chance:
-                    corrupted[i] ^= (1 << bit)
+                    corrupted[i] ^= 1 << bit
+                    self.bits_flipped += 1
 
-    # Bity po transmisji
-    #print("PO BSC:")
-    #print(" ".join(f"{byte:08b}" for byte in corrupted))
-    return bytes(corrupted)
+        return bytes(corrupted)
