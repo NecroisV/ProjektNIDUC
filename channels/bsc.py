@@ -13,7 +13,6 @@ class Bsc:
         self.error_chance = error_chance
         self.package_lose_chance = package_lose_chance
 
-        # Statystyki kanału
         self.frames_sent = 0
         self.frames_lost = 0
         self.bits_flipped = 0
